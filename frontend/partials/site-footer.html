@@ -1,0 +1,43 @@
+    <!-- Public site footer -->
+    <footer class="relative overflow-hidden bg-forest-900 text-emerald-50/80">
+      <div class="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-brand-600/20 blur-3xl"></div>
+      <div class="container-x relative grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-4">
+        <div class="lg:col-span-1">
+          <a href="/" class="flex items-center gap-2.5" aria-label="SafaiLens AI home">
+            <img src="/brand/logo-mark-light.png" alt="" width="44" height="37" class="h-11 w-auto" />
+            <span class="font-display text-lg font-bold text-white">SafaiLens <span class="text-brand-400">AI</span></span>
+          </a>
+          <p class="mt-4 max-w-xs text-sm leading-relaxed">Dual-model waste classification and a multilingual recycling assistant for Pakistan.</p>
+          <p class="mt-4 text-xs font-semibold tracking-[0.2em] text-brand-400 uppercase">Detect · Classify · Recycle</p>
+        </div>
+        <div>
+          <h3 class="font-display text-sm font-semibold text-white">Explore</h3>
+          <ul class="mt-4 space-y-2.5 text-sm">
+            <li><a class="transition hover:text-white" href="/app/scan.html">Scan waste</a></li>
+            <li><a class="transition hover:text-white" href="/#how">How it works</a></li>
+            <li><a class="transition hover:text-white" href="/#categories">Waste types</a></li>
+            <li><a class="transition hover:text-white" href="/#ai">Our AI models</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-display text-sm font-semibold text-white">Account</h3>
+          <ul class="mt-4 space-y-2.5 text-sm">
+            <li><a class="transition hover:text-white" href="/login.html">Log in</a></li>
+            <li><a class="transition hover:text-white" href="/register.html">Create account</a></li>
+            <li><a class="transition hover:text-white" href="/forgot-password.html">Forgot password</a></li>
+            <li><button type="button" class="transition hover:text-white" @click="$store.search.show()">Search the site</button></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-display text-sm font-semibold text-white">The project</h3>
+          <p class="mt-4 text-sm leading-relaxed">Final Year Project, Department of Computer Science, University of Wah.</p>
+          <p class="mt-2 text-sm leading-relaxed">Supervisor: Dr. Shamweel Qamar<br />Team: Maryam Siddiqui, Milhan Musharraf</p>
+        </div>
+      </div>
+      <div class="border-t border-white/10">
+        <div class="container-x flex flex-col items-center justify-between gap-2 py-5 text-xs sm:flex-row">
+          <p>© 2026 SafaiLens AI. Built for a cleaner Pakistan.</p>
+          <p class="flex items-center gap-1.5"><i x-icon="leaf" class="size-3.5 text-brand-400"></i>Eco points reflect engagement, not verified recycling.</p>
+        </div>
+      </div>
+    </footer>

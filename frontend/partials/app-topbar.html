@@ -1,0 +1,54 @@
+    <!-- App top bar -->
+    <header class="sticky top-0 z-30 border-b border-forest-800/5 bg-mint/85 backdrop-blur-md">
+      <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:h-20 lg:px-8">
+        <button type="button" class="grid size-10 place-items-center rounded-xl text-forest-800 hover:bg-white lg:hidden" @click="menuOpen = true" aria-label="Open menu">
+          <i x-icon="menu" class="size-6"></i>
+        </button>
+        <div class="min-w-0">
+          <p class="hidden text-xs text-slate-500 sm:block">SafaiLens AI <span class="mx-1">/</span> <span x-text="document.body.dataset.title"></span></p>
+          <h1 class="truncate font-display text-lg font-semibold text-forest-800 sm:text-xl" x-text="document.body.dataset.title"></h1>
+        </div>
+
+        <div class="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <button type="button" @click="$store.search.show()" class="hidden h-10 w-56 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-400 transition hover:border-brand-500 md:flex">
+            <i x-icon="search" class="size-4"></i><span>Search…</span>
+            <kbd class="ml-auto rounded border border-slate-200 bg-slate-50 px-1.5 font-sans text-[10px] font-semibold text-slate-500">Ctrl K</kbd>
+          </button>
+          <button type="button" @click="$store.search.show()" class="grid size-10 place-items-center rounded-xl text-forest-800 hover:bg-white md:hidden" aria-label="Search">
+            <i x-icon="search"></i>
+          </button>
+
+          <div x-data="{ open: false, lang: 'English' }" class="relative" @click.outside="open = false">
+            <button type="button" @click="open = !open" class="flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-forest-800 hover:bg-white" :aria-expanded="open" aria-label="Language">
+              <i x-icon="languages" class="size-4.5"></i><span class="hidden sm:inline" x-text="lang"></span><i x-icon="chevron-down" class="size-3.5"></i>
+            </button>
+            <div x-show="open" x-cloak x-transition.origin.top.right class="absolute right-0 mt-2 w-44 rounded-xl bg-white p-1.5 shadow-lift ring-1 ring-forest-800/10">
+              <template x-for="l in ['English', 'اردو', 'Roman Urdu']" :key="l">
+                <button
+                  type="button"
+                  class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm hover:bg-brand-50"
+                  @click="open = false; if (l !== 'English') $store.toasts.push('Urdu and Roman Urdu are available in the AI assistant. Full page translation is coming later.', 'info', 5000)"
+                >
+                  <span x-text="l" :class="l === 'اردو' && 'font-urdu'"></span>
+                  <i x-show="l === lang" x-icon="check" class="size-4 text-brand-600"></i>
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <button type="button" class="relative grid size-10 place-items-center rounded-xl text-forest-800 hover:bg-white" aria-label="Notifications" @click="$store.toasts.push('No new notifications', 'info')">
+            <i x-icon="bell"></i>
+            <span class="absolute top-2.5 right-2.5 size-2 rounded-full bg-brand-500 ring-2 ring-mint"></span>
+          </button>
+
+          <div class="flex items-center gap-2.5 pl-1">
+            <span class="grid size-10 place-items-center rounded-full bg-linear-to-br from-brand-500 to-forest-700 font-display text-sm font-semibold text-white" x-text="$store.user.initials"></span>
+            <div class="hidden leading-tight xl:block">
+              <p class="text-sm font-semibold text-forest-800" x-text="$store.user.name"></p>
+              <a x-show="!$store.user.current" href="/login.html" class="text-xs text-brand-700 hover:underline">Sign in</a>
+              <p x-show="$store.user.current" class="text-xs text-slate-500">Member</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>

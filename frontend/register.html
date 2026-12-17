@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Create account — SafaiLens AI</title>
+    <!-- @include head.html -->
+  </head>
+  <body data-page="register" x-data="app" class="bg-white">
+    <!-- @include preloader.html -->
+    <div class="grid min-h-screen lg:grid-cols-2">
+      <!-- @include auth-aside.html -->
+
+      <main class="flex flex-col px-5 py-8 sm:px-10">
+        <div class="flex items-center justify-between lg:hidden">
+          <a href="/" class="flex items-center gap-2"><img src="/brand/logo-mark.png" alt="" class="h-9 w-auto" /><span class="font-display font-bold text-forest-800">SafaiLens <span class="text-brand-600">AI</span></span></a>
+          <a href="/" class="text-sm text-slate-500 hover:text-forest-800">Home</a>
+        </div>
+
+        <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+          <div data-reveal>
+            <h1 class="text-3xl font-bold">Create your account</h1>
+            <p class="mt-2 text-slate-600">Free forever. Start sorting your waste the smart way.</p>
+          </div>
+
+          <div class="mt-8 grid grid-cols-2 rounded-xl bg-mint p-1 text-sm font-semibold" data-reveal style="--d: 80ms">
+            <a href="/login.html" class="rounded-lg py-2 text-center text-slate-500 transition hover:text-forest-800">Log in</a>
+            <span class="rounded-lg bg-white py-2 text-center text-forest-800 shadow-soft">Register</span>
+          </div>
+
+          <form x-data="registerForm" @submit.prevent="submit" class="mt-6 space-y-4" novalidate data-reveal style="--d: 160ms">
+            <div>
+              <label for="name" class="field-label">Full name</label>
+              <div class="relative">
+                <i x-icon="user" class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"></i>
+                <input id="name" type="text" x-model="name" autocomplete="name" placeholder="Your name" class="field pl-10" :class="errors.name && 'field-error'" />
+              </div>
+              <p x-show="errors.name" x-text="errors.name" class="mt-1.5 text-xs text-red-600" x-cloak></p>
+            </div>
+            <div>
+              <label for="email" class="field-label">Email</label>
+              <div class="relative">
+                <i x-icon="mail" class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"></i>
+                <input id="email" type="email" x-model.trim="email" autocomplete="email" placeholder="you@example.com" class="field pl-10" :class="errors.email && 'field-error'" />
+              </div>
+              <p x-show="errors.email" x-text="errors.email" class="mt-1.5 text-xs text-red-600" x-cloak></p>
+            </div>
+            <div>
+              <label for="password" class="field-label">Password</label>
+              <div class="relative">
+                <i x-icon="lock" class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"></i>
+                <input id="password" :type="showPassword ? 'text' : 'password'" x-model="password" autocomplete="new-password" placeholder="At least 8 characters" class="field pr-11 pl-10" :class="errors.password && 'field-error'" />
+                <button type="button" @click="showPassword = !showPassword" class="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 hover:text-forest-800" :aria-label="showPassword ? 'Hide password' : 'Show password'">
+                  <i x-icon="showPassword ? 'eye-off' : 'eye'" class="size-4"></i>
+                </button>
+              </div>
+              <div x-show="password" x-cloak class="mt-2 flex items-center gap-2">
+                <div class="grid flex-1 grid-cols-4 gap-1">
+                  <template x-for="i in 4" :key="i">
+                    <span class="h-1.5 rounded-full transition" :class="strength >= i ? ['bg-red-500', 'bg-amber-500', 'bg-lime-500', 'bg-brand-600'][strength - 1] : 'bg-slate-200'"></span>
+                  </template>
+                </div>
+                <span class="w-14 text-right text-xs text-slate-500" x-text="strengthLabel"></span>
+              </div>
+              <p x-show="errors.password" x-text="errors.password" class="mt-1.5 text-xs text-red-600" x-cloak></p>
+            </div>
+            <div>
+              <label for="confirm" class="field-label">Confirm password</label>
+              <input id="confirm" :type="showPassword ? 'text' : 'password'" x-model="confirm" autocomplete="new-password" placeholder="Type it again" class="field" :class="errors.confirm && 'field-error'" />
+              <p x-show="errors.confirm" x-text="errors.confirm" class="mt-1.5 text-xs text-red-600" x-cloak></p>
+            </div>
+            <div>
+              <label for="language" class="field-label">Preferred language for the assistant</label>
+              <select id="language" x-model="language" class="field">
+                <option value="en">English</option>
+                <option value="ur">اردو (Urdu)</option>
+                <option value="roman_ur">Roman Urdu</option>
+              </select>
+            </div>
+            <div>
+              <label class="flex items-start gap-2 text-sm text-slate-600">
+                <input type="checkbox" x-model="agree" class="mt-0.5 size-4 rounded accent-brand-600" />
+                <span>I agree to use SafaiLens responsibly and understand my photos are used to classify waste.</span>
+              </label>
+              <p x-show="errors.agree" x-text="errors.agree" class="mt-1.5 text-xs text-red-600" x-cloak></p>
+            </div>
+            <button type="submit" class="btn btn-primary w-full py-3" :disabled="loading">
+              <i x-show="loading" x-icon="loader-circle" class="size-4 animate-spin" x-cloak></i>
+              <span x-text="loading ? 'Creating account…' : 'Create account'"></span>
+            </button>
+          </form>
+
+          <p class="mt-8 text-center text-sm text-slate-600">Already have an account? <a href="/login.html" class="font-semibold text-brand-700 hover:underline">Log in</a></p>
+        </div>
+      </main>
+    </div>
+    <!-- @include extras.html -->
+  </body>
+</html>

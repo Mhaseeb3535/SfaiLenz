@@ -1,0 +1,48 @@
+    <!-- App sidebar (drawer on phones, fixed on desktop) -->
+    <div x-show="menuOpen" x-cloak x-transition.opacity @click="menuOpen = false" class="fixed inset-0 z-40 bg-forest-950/55 backdrop-blur-sm lg:hidden"></div>
+    <aside
+      class="fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col bg-forest-800 text-white transition-transform duration-300 ease-out lg:translate-x-0"
+      :class="menuOpen && 'translate-x-0!'"
+      aria-label="App navigation"
+    >
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <div class="absolute -top-20 -left-16 size-64 rounded-full bg-brand-500/15 blur-3xl"></div>
+        <div class="absolute -right-24 bottom-10 size-64 rounded-full bg-lime-leaf/10 blur-3xl"></div>
+      </div>
+
+      <div class="relative flex h-16 items-center justify-between px-5 lg:h-20">
+        <a href="/" class="flex items-center gap-2.5" aria-label="SafaiLens AI home">
+          <img src="/brand/logo-mark-light.png" alt="" width="44" height="37" class="h-10 w-auto" />
+          <span class="font-display text-lg font-bold">SafaiLens <span class="text-brand-400">AI</span></span>
+        </a>
+        <button type="button" class="grid size-9 place-items-center rounded-lg text-emerald-50/80 hover:bg-white/10 lg:hidden" @click="menuOpen = false" aria-label="Close menu">
+          <i x-icon="x"></i>
+        </button>
+      </div>
+
+      <nav class="relative flex-1 space-y-1 overflow-y-auto px-3 py-2" aria-label="App">
+        <p class="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-emerald-50/40 uppercase">Menu</p>
+        <span class="side-link is-soon" title="Coming soon"><i x-icon="layout-dashboard"></i>Dashboard<span class="ml-auto rounded bg-white/10 px-1.5 py-0.5 text-[10px]">Soon</span></span>
+        <a href="/app/scan.html" data-nav="scan" class="side-link"><i x-icon="scan-line"></i>Scan waste</a>
+        <a href="/app/result.html" data-nav="result" class="side-link"><i x-icon="circle-check"></i>Last result</a>
+        <span class="side-link is-soon" title="Coming soon"><i x-icon="bot"></i>AI assistant<span class="ml-auto rounded bg-white/10 px-1.5 py-0.5 text-[10px]">Soon</span></span>
+        <span class="side-link is-soon" title="Coming soon"><i x-icon="book-open"></i>Recycling guide<span class="ml-auto rounded bg-white/10 px-1.5 py-0.5 text-[10px]">Soon</span></span>
+        <span class="side-link is-soon" title="Coming soon"><i x-icon="history"></i>History<span class="ml-auto rounded bg-white/10 px-1.5 py-0.5 text-[10px]">Soon</span></span>
+        <span class="side-link is-soon" title="Coming soon"><i x-icon="award"></i>Eco points<span class="ml-auto rounded bg-white/10 px-1.5 py-0.5 text-[10px]">Soon</span></span>
+        <span class="side-link is-soon" title="Coming soon"><i x-icon="user"></i>Profile<span class="ml-auto rounded bg-white/10 px-1.5 py-0.5 text-[10px]">Soon</span></span>
+      </nav>
+
+      <div class="relative space-y-3 p-4">
+        <div class="rounded-2xl bg-white/8 p-4 ring-1 ring-white/10">
+          <div class="flex items-center gap-3">
+            <span class="grid size-10 place-items-center rounded-xl bg-brand-500/20 text-brand-300"><i x-icon="leaf"></i></span>
+            <div>
+              <p class="text-xs text-emerald-50/60">Your eco points</p>
+              <p class="font-display text-xl font-bold" x-text="$store.eco.total.toLocaleString()">0</p>
+            </div>
+          </div>
+          <p class="mt-2 text-[11px] leading-snug text-emerald-50/50">+10 for every accepted scan</p>
+        </div>
+        <button type="button" @click="$store.user.logout()" class="side-link w-full"><i x-icon="log-out"></i>Log out</button>
+      </div>
+    </aside>

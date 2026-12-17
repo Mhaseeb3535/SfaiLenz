@@ -1,0 +1,66 @@
+    <!-- Public site header -->
+    <header
+      x-data="{ scrolled: false }"
+      @scroll.window="scrolled = window.scrollY > 8"
+      class="sticky top-0 z-40 border-b transition duration-300"
+      :class="scrolled || menuOpen ? 'border-forest-800/5 bg-white/90 shadow-soft backdrop-blur-md' : 'border-transparent bg-transparent'"
+    >
+      <div class="container-x flex h-16 items-center justify-between gap-4 lg:h-[72px]">
+        <a href="/" class="flex shrink-0 items-center gap-2.5" aria-label="SafaiLens AI home">
+          <img src="/brand/logo-mark.png" alt="" width="44" height="37" class="h-10 w-auto" />
+          <span class="font-display text-lg font-bold text-forest-800">SafaiLens <span class="text-brand-600">AI</span></span>
+        </a>
+
+        <nav class="hidden items-center gap-7 lg:flex" aria-label="Main">
+          <a href="/#home" data-spy="home" class="nav-link">Home</a>
+          <a href="/#how" data-spy="how" class="nav-link">How it works</a>
+          <a href="/#categories" data-spy="categories" class="nav-link">Waste types</a>
+          <a href="/#ai" data-spy="ai" class="nav-link">Our AI</a>
+          <a href="/#faq" data-spy="faq" class="nav-link">FAQ</a>
+        </nav>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button type="button" @click="$store.search.show()" class="hidden h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-500 transition hover:border-brand-500 hover:text-forest-800 md:flex">
+            <i x-icon="search" class="size-4"></i>
+            <span>Search</span>
+            <kbd class="ml-4 rounded border border-slate-200 bg-slate-50 px-1.5 font-sans text-[10px] font-semibold">Ctrl K</kbd>
+          </button>
+          <button type="button" @click="$store.search.show()" class="grid size-10 place-items-center rounded-xl text-forest-800 transition hover:bg-brand-50 md:hidden" aria-label="Search">
+            <i x-icon="search"></i>
+          </button>
+          <a href="/login.html" class="btn btn-ghost hidden sm:inline-flex">Log in</a>
+          <a href="/app/scan.html" class="btn btn-primary hidden sm:inline-flex"><i x-icon="scan-line" class="size-4"></i>Scan now</a>
+          <button
+            type="button"
+            class="grid size-10 place-items-center rounded-xl text-forest-800 transition hover:bg-brand-50 lg:hidden"
+            @click="menuOpen = !menuOpen"
+            :aria-expanded="menuOpen"
+            aria-controls="mobile-menu"
+            :aria-label="menuOpen ? 'Close menu' : 'Open menu'"
+          >
+            <i x-icon="menuOpen ? 'x' : 'menu'" class="size-6"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile menu -->
+      <div
+        id="mobile-menu"
+        x-show="menuOpen"
+        x-cloak
+        x-collapse.duration.350ms
+        class="border-t border-forest-800/5 bg-white lg:hidden"
+      >
+        <nav class="container-x flex max-h-[calc(100vh-4rem)] flex-col gap-1 overflow-y-auto py-4" aria-label="Mobile" @click="if ($event.target.closest('a')) menuOpen = false">
+          <a href="/#home" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium text-forest-800 hover:bg-brand-50"><i x-icon="house" class="size-5 text-brand-600"></i>Home</a>
+          <a href="/#how" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium text-forest-800 hover:bg-brand-50"><i x-icon="list-checks" class="size-5 text-brand-600"></i>How it works</a>
+          <a href="/#categories" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium text-forest-800 hover:bg-brand-50"><i x-icon="recycle" class="size-5 text-brand-600"></i>Waste types</a>
+          <a href="/#ai" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium text-forest-800 hover:bg-brand-50"><i x-icon="brain" class="size-5 text-brand-600"></i>Our AI</a>
+          <a href="/#faq" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium text-forest-800 hover:bg-brand-50"><i x-icon="circle-help" class="size-5 text-brand-600"></i>FAQ</a>
+          <div class="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+            <a href="/login.html" class="btn btn-outline">Log in</a>
+            <a href="/app/scan.html" class="btn btn-primary"><i x-icon="scan-line" class="size-4"></i>Scan now</a>
+          </div>
+        </nav>
+      </div>
+    </header>

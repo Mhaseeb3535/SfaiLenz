@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Page not found — SafaiLens AI</title>
+    <!-- @include head.html -->
+  </head>
+  <body data-page="404" x-data="app" class="leaf-bg">
+    <main class="grid min-h-screen place-items-center px-5 text-center">
+      <div>
+        <div class="relative mx-auto size-40 overflow-hidden">
+          <img src="/brand/logo-mark.png" alt="" class="size-full object-contain opacity-90" />
+          <span class="scan-beam"></span>
+        </div>
+        <p class="mt-6 font-display text-6xl font-extrabold text-forest-800">404</p>
+        <h1 class="mt-2 text-2xl font-bold">We scanned everywhere…</h1>
+        <p class="mt-2 text-slate-600">…but this page could not be found.</p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+          <a href="/" class="btn btn-primary"><i x-icon="house" class="size-4"></i>Go home</a>
+          <button type="button" class="btn btn-outline" @click="$store.search.show()"><i x-icon="search" class="size-4"></i>Search the site</button>
+        </div>
+      </div>
+    </main>
+    <!-- @include extras.html -->
+  </body>
+</html>

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Scan waste — SafaiLens AI</title>
+    <!-- @include head.html -->
+  </head>
+  <body data-page="scan" data-title="Scan waste" x-data="app">
+    <!-- @include preloader.html -->
+    <!-- @include app-sidebar.html -->
+
+    <div class="lg:pl-72">
+      <!-- @include app-topbar.html -->
+
+      <main class="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div x-data="scanPage" class="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <!-- ═════════ Upload / preview ═════════ -->
+          <section class="card p-5 sm:p-6" data-reveal>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 class="text-xl font-semibold">Scan a waste item</h2>
+                <p class="mt-1 text-sm text-slate-500">Upload or capture a clear photo of a <b class="text-forest-800">single</b> household waste item.</p>
+              </div>
+              <span class="badge" :class="{ 'badge-green': status === 'online', 'badge-amber': status === 'demo' || status === 'checking', 'badge-red': status === 'offline' || status === 'not_set' }">
+                <span class="size-1.5 rounded-full bg-current" :class="status === 'online' && 'animate-pulse'"></span>
+                <span x-text="statusText"></span>
+              </span>
+            </div>
+
+            <!-- Drop zone -->
+            <div x-show="!file" class="mt-5">
+              <div
+                role="button"
+                tabindex="0"
+                aria-label="Choose an image to scan"
+                @click="pick()"
+                @keydown.enter.prevent="pick()"
+                @keydown.space.prevent="pick()"
+                @dragover.prevent="dragging = true"
+                @dragleave.prevent="dragging = false"
+                @drop.prevent="onDrop($event)"
+                class="group relative grid aspect-[16/10] min-h-64 cursor-pointer place-items-center overflow-hidden rounded-2xl border-2 border-dashed transition duration-300"
+                :class="dragging ? 'scale-[1.01] border-brand-500 bg-brand-50' : 'border-brand-600/25 bg-mint/70 hover:border-brand-500 hover:bg-brand-50/60'"
+              >
+                <div class="lens-frame pointer-events-none absolute inset-5 opacity-60 transition group-hover:opacity-100">
+                  <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+                </div>
+                <div class="pointer-events-none px-6 text-center">
+                  <span class="mx-auto grid size-16 place-items-center rounded-2xl bg-white text-brand-600 shadow-soft transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lift" :class="dragging && 'animate-pulse-ring'">
+                    <i x-icon="dragging ? 'upload' : 'image-plus'" class="size-7"></i>
+                  </span>
+                  <p class="mt-4 font-display text-lg font-semibold text-forest-800" x-text="dragging ? 'Drop it here' : 'Drag & drop an image here'"></p>
+                  <p class="mt-1 text-sm text-slate-500">or <span class="font-semibold text-brand-700 underline-offset-2 group-hover:underline">click to choose a file</span> · paste with <kbd class="rounded border border-slate-300 bg-white px-1 font-sans text-xs">Ctrl V</kbd></p>
+                  <p class="mt-3 text-xs text-slate-400">JPG, PNG or WEBP · up to 8 MB</p>
+                </div>
+              </div>
+              <div class="mt-4 grid grid-cols-2 gap-3">
+                <button type="button" class="btn btn-dark py-3" @click="openCamera()"><i x-icon="camera" class="size-4"></i>Take photo</button>
+                <button type="button" class="btn btn-outline py-3" @click="pick()"><i x-icon="upload" class="size-4"></i>Choose file</button>
+              </div>
+            </div>
+
+            <!-- Preview + analysing -->
+            <div x-show="file" x-cloak class="mt-5">
+              <div class="relative overflow-hidden rounded-2xl bg-forest-950">
+                <img :src="previewUrl" alt="Selected waste item" class="mx-auto max-h-[440px] w-full object-contain transition duration-500" :class="analyzing && 'scale-[1.03] opacity-70'" />
+                <div class="lens-frame pointer-events-none absolute inset-4">
+                  <span class="corner tl !border-white/80"></span><span class="corner tr !border-white/80"></span><span class="corner bl !border-white/80"></span><span class="corner br !border-white/80"></span>
+                </div>
+                <template x-if="analyzing"><span class="scan-beam"></span></template>
+
+                <div x-show="analyzing" x-transition.opacity class="absolute inset-x-3 bottom-3 rounded-2xl bg-forest-900/85 p-4 text-white backdrop-blur-md sm:inset-x-4 sm:bottom-4">
+                  <p class="flex items-center gap-2 text-sm font-semibold"><i x-icon="sparkles" class="size-4 text-brand-300"></i>Analysing your photo…</p>
+                  <ol class="mt-3 grid gap-2 sm:grid-cols-2">
+                    <template x-for="(s, i) in steps" :key="i">
+                      <li class="flex items-center gap-2.5 text-xs transition duration-300" :class="i > step ? 'opacity-40' : 'opacity-100'">
+                        <span class="grid size-6 shrink-0 place-items-center rounded-full" :class="i < step ? 'bg-brand-500' : i === step ? 'bg-white/15' : 'bg-white/10'">
+                          <i x-icon="i < step ? 'check' : i === step ? 'loader-circle' : s.icon" class="size-3.5" :class="i === step && 'animate-spin'"></i>
+                        </span>
+                        <span x-text="s.label"></span>
+                      </li>
+                    </template>
+                  </ol>
+                  <div class="mt-3 h-1 overflow-hidden rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-linear-to-r from-brand-400 to-lime-leaf transition-all duration-700" :style="`width: ${Math.min(100, ((step + 1) / steps.length) * 100)}%`"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-mint text-forest-700"><i x-icon="file-image" class="size-5"></i></span>
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-semibold text-forest-800" x-text="file?.name"></p>
+                    <p class="text-xs text-slate-500"><span x-text="sizeText"></span><span x-show="dims"> · <span x-text="dims"></span> px</span></p>
+                  </div>
+                </div>
+                <div class="flex gap-2" x-show="!analyzing">
+                  <button type="button" class="btn btn-ghost" @click="pick()"><i x-icon="rotate-ccw" class="size-4"></i>Change</button>
+                  <button type="button" class="btn btn-ghost text-red-600 hover:bg-red-50" @click="clear()"><i x-icon="trash-2" class="size-4"></i>Remove</button>
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-lg mt-5 w-full" @click="analyze()" :disabled="analyzing || !file">
+                <i x-icon="analyzing ? 'loader-circle' : 'scan-search'" class="size-5" :class="analyzing && 'animate-spin'"></i>
+                <span x-text="analyzing ? 'Analysing…' : 'Analyse with AI'"></span>
+              </button>
+            </div>
+
+            <!-- Error -->
+            <div x-show="error" x-cloak x-transition class="mt-4 flex gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-600/15" role="alert">
+              <i x-icon="circle-alert" class="size-5 shrink-0"></i>
+              <p class="flex-1" x-text="error"></p>
+              <button type="button" class="text-red-500 hover:text-red-700" @click="error = ''" aria-label="Dismiss"><i x-icon="x" class="size-4"></i></button>
+            </div>
+
+            <input x-ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="onFileInput($event)" />
+            <input x-ref="captureInput" type="file" accept="image/*" capture="environment" class="hidden" @change="onFileInput($event)" />
+          </section>
+
+          <!-- ═════════ Side column ═════════ -->
+          <aside class="space-y-6">
+            <!-- AI service connection -->
+            <section class="card p-5" data-reveal style="--d: 80ms">
+              <div class="flex items-center justify-between">
+                <h3 class="flex items-center gap-2 text-base font-semibold"><i x-icon="server" class="size-4.5 text-brand-600"></i>AI service</h3>
+                <button type="button" class="text-xs font-semibold text-brand-700 hover:underline" @click="settingsOpen = !settingsOpen" x-text="settingsOpen ? 'Close' : 'Settings'"></button>
+              </div>
+              <div class="mt-3 flex items-center gap-3 rounded-xl p-3" :class="{ 'bg-brand-50': status === 'online', 'bg-amber-50': status === 'demo' || status === 'checking', 'bg-red-50': status === 'offline' || status === 'not_set' }">
+                <span class="relative flex size-3">
+                  <span x-show="status === 'online'" class="absolute inline-flex size-full animate-ping rounded-full bg-brand-500 opacity-60"></span>
+                  <span class="relative inline-flex size-3 rounded-full" :class="{ 'bg-brand-500': status === 'online', 'bg-amber-500': status === 'demo' || status === 'checking', 'bg-red-500': status === 'offline' || status === 'not_set' }"></span>
+                </span>
+                <div class="min-w-0 text-sm">
+                  <p class="font-semibold text-forest-800" x-text="statusText"></p>
+                  <p class="truncate text-xs text-slate-500" x-show="status === 'online'" x-text="models.join(' + ')"></p>
+                  <p class="text-xs text-slate-500" x-show="status === 'not_set'">Paste your FastAPI link in Settings.</p>
+                  <p class="text-xs text-slate-500" x-show="status === 'offline'">Is the Colab API running? The link changes on every restart.</p>
+                  <p class="text-xs text-slate-500" x-show="status === 'demo'">No real AI is used in demo mode.</p>
+                </div>
+              </div>
+
+              <div x-show="settingsOpen" x-collapse x-cloak>
+                <form class="mt-4 space-y-4" @submit.prevent="saveSettings()">
+                  <div>
+                    <label for="api" class="field-label">FastAPI link</label>
+                    <input id="api" type="url" x-model.trim="apiInput" placeholder="https://xxxx.trycloudflare.com" class="field font-mono text-xs" :disabled="demo" />
+                    <p class="mt-1.5 text-xs text-slate-500">Copy the “PUBLIC API URL” printed by Colab cell A8 (without <code>/docs</code>).</p>
+                  </div>
+                  <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-mint p-3">
+                    <span class="text-sm">
+                      <span class="block font-semibold text-forest-800">Demo mode</span>
+                      <span class="block text-xs text-slate-500">Sample answers, no AI server needed</span>
+                    </span>
+                    <span class="relative inline-flex">
+                      <input type="checkbox" x-model="demo" class="peer sr-only" />
+                      <span class="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-brand-600"></span>
+                      <span class="absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+                    </span>
+                  </label>
+                  <button type="submit" class="btn btn-primary w-full"><i x-icon="plug" class="size-4"></i>Save &amp; test connection</button>
+                </form>
+              </div>
+            </section>
+
+            <!-- Photo tips -->
+            <section class="card p-5" data-reveal style="--d: 140ms">
+              <h3 class="flex items-center gap-2 text-base font-semibold"><i x-icon="lightbulb" class="size-4.5 text-amber-500"></i>Tips for a better result</h3>
+              <ul class="mt-4 space-y-3 text-sm text-slate-600" data-stagger="70">
+                <li class="flex gap-3"><span class="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600"><i x-icon="sun" class="size-4"></i></span>Use good light — daylight works best.</li>
+                <li class="flex gap-3"><span class="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-600"><i x-icon="focus" class="size-4"></i></span>Hold steady so the item is sharp.</li>
+                <li class="flex gap-3"><span class="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600"><i x-icon="target" class="size-4"></i></span>One item only, filling most of the frame.</li>
+                <li class="flex gap-3"><span class="grid size-8 shrink-0 place-items-center rounded-lg bg-red-50 text-red-600"><i x-icon="ban" class="size-4"></i></span>No people, documents or mixed piles.</li>
+              </ul>
+            </section>
+
+            <!-- What it recognises -->
+            <section class="card p-5" data-reveal style="--d: 200ms">
+              <h3 class="text-base font-semibold">What we recognise</h3>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <span class="badge bg-sky-50 text-sky-700 ring-1 ring-sky-600/15"><i x-icon="cup-soda" class="size-3.5"></i>Plastic</span>
+                <span class="badge bg-amber-50 text-amber-700 ring-1 ring-amber-600/15"><i x-icon="package" class="size-3.5"></i>Paper &amp; cardboard</span>
+                <span class="badge bg-teal-50 text-teal-700 ring-1 ring-teal-600/15"><i x-icon="wine" class="size-3.5"></i>Glass</span>
+                <span class="badge bg-slate-100 text-slate-700 ring-1 ring-slate-500/15"><i x-icon="cylinder" class="size-3.5"></i>Metal</span>
+                <span class="badge bg-red-50 text-red-700 ring-1 ring-red-600/15"><i x-icon="smartphone" class="size-3.5"></i>E-waste</span>
+                <span class="badge bg-stone-100 text-stone-700 ring-1 ring-stone-500/15"><i x-icon="trash-2" class="size-3.5"></i>General waste</span>
+              </div>
+            </section>
+          </aside>
+
+          <!-- ═════════ Camera modal ═════════ -->
+          <div x-show="camera.open" x-cloak class="fixed inset-0 z-[80] flex items-center justify-center bg-forest-950/80 p-4 backdrop-blur" x-transition.opacity @keydown.escape.window="closeCamera()" role="dialog" aria-modal="true" aria-label="Camera">
+            <div class="w-full max-w-2xl overflow-hidden rounded-3xl bg-forest-900 shadow-lift ring-1 ring-white/10" x-show="camera.open" x-transition:enter="transition duration-300 ease-out" x-transition:enter-start="opacity-0 scale-95">
+              <div class="flex items-center justify-between px-5 py-3 text-white">
+                <p class="flex items-center gap-2 text-sm font-semibold"><i x-icon="camera" class="size-4 text-brand-300"></i>Take a photo</p>
+                <button type="button" @click="closeCamera()" class="grid size-9 place-items-center rounded-lg hover:bg-white/10" aria-label="Close camera"><i x-icon="x"></i></button>
+              </div>
+              <div class="relative aspect-[4/3] bg-black">
+                <video x-ref="video" autoplay playsinline muted class="size-full object-cover"></video>
+                <div class="lens-frame pointer-events-none absolute inset-6">
+                  <span class="corner tl !border-white"></span><span class="corner tr !border-white"></span><span class="corner bl !border-white"></span><span class="corner br !border-white"></span>
+                </div>
+                <div x-show="camera.error" class="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/90">
+                  <div><i x-icon="circle-alert" class="mx-auto size-8 text-amber-400"></i><p class="mt-3" x-text="camera.error"></p></div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between px-6 py-5">
+                <button type="button" @click="switchCamera()" class="grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Switch camera"><i x-icon="switch-camera"></i></button>
+                <button type="button" @click="capture()" :disabled="!!camera.error" class="grid size-16 place-items-center rounded-full bg-white ring-4 ring-brand-500/60 transition hover:scale-105 active:scale-95 disabled:opacity-40" aria-label="Capture photo">
+                  <span class="size-12 rounded-full bg-brand-600"></span>
+                </button>
+                <button type="button" @click="closeCamera(); pick()" class="grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Upload instead"><i x-icon="images"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- @include extras.html -->
+  </body>
+</html>

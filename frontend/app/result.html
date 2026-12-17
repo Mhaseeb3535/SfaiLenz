@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Scan result — SafaiLens AI</title>
+    <!-- @include head.html -->
+  </head>
+  <body data-page="result" data-title="Scan result" x-data="app">
+    <!-- @include preloader.html -->
+    <!-- @include app-sidebar.html -->
+
+    <div class="lg:pl-72">
+      <!-- @include app-topbar.html -->
+
+      <main class="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div x-data="resultPage" class="mx-auto max-w-6xl">
+          <!-- ═════════ No scan yet ═════════ -->
+          <template x-if="state === 'empty'">
+            <section class="card mx-auto max-w-lg p-10 text-center animate-pop-in">
+              <span class="mx-auto grid size-16 place-items-center rounded-2xl bg-brand-50 text-brand-600"><i x-icon="scan-line" class="size-8"></i></span>
+              <h2 class="mt-5 text-xl font-semibold">No scan yet</h2>
+              <p class="mt-2 text-sm text-slate-500">Scan a waste item and the result will appear here.</p>
+              <a href="/app/scan.html" class="btn btn-primary mt-6"><i x-icon="camera" class="size-4"></i>Scan waste</a>
+            </section>
+          </template>
+
+          <template x-if="state !== 'empty'">
+            <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <!-- ═════════ Main column ═════════ -->
+              <div class="min-w-0 space-y-6">
+                <!-- Safety banner -->
+                <template x-if="info?.hazardous || r.possible_hazard">
+                  <section class="flex gap-4 rounded-2xl bg-red-50 p-5 ring-1 ring-red-600/20 animate-pop-in" role="alert">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-red-600 text-white"><i x-icon="triangle-alert" class="size-5"></i></span>
+                    <div class="text-sm text-red-800">
+                      <p class="font-display text-base font-semibold text-red-800" x-text="info?.hazardous ? 'Handle with care — this is e-waste' : 'This might be e-waste — handle with care'"></p>
+                      <p class="mt-1">Batteries and electronics can leak harmful chemicals or catch fire. Never burn them or put them in household waste. Tape battery ends and give them to an e-waste collector or repair shop.</p>
+                    </div>
+                  </section>
+                </template>
+
+                <!-- Accepted -->
+                <template x-if="state === 'accepted'">
+                  <section class="card overflow-hidden animate-pop-in">
+                    <div class="relative bg-linear-to-br from-brand-50 via-white to-white p-6">
+                      <div class="flex flex-wrap items-center gap-5">
+                        <span class="grid size-16 shrink-0 place-items-center rounded-2xl" :class="info.tone.icon"><i x-icon="info.icon" class="size-8"></i></span>
+                        <div class="min-w-0 flex-1">
+                          <p class="text-xs font-semibold tracking-wider text-brand-700 uppercase">Category</p>
+                          <h2 class="flex flex-wrap items-baseline gap-x-3 text-3xl font-bold">
+                            <span x-text="info.label"></span>
+                            <span class="font-urdu text-lg font-normal text-slate-500" x-text="info.ur"></span>
+                          </h2>
+                          <div class="mt-2 flex flex-wrap gap-2">
+                            <span class="badge badge-green"><i x-icon="circle-check" class="size-3.5"></i>Both models agree</span>
+                            <span class="badge badge-slate"><i x-icon="gauge" class="size-3.5"></i><span x-text="'Confidence ' + pct(r.confidence)"></span></span>
+                            <span class="badge" :class="info.hazardous ? 'badge-red' : info.recyclable === 'Recyclable' ? 'badge-green' : 'badge-slate'" x-text="info.recyclable"></span>
+                          </div>
+                        </div>
+                      </div>
+                      <p x-show="r.image_quality?.warning" class="mt-4 flex items-center gap-2 text-xs text-amber-700"><i x-icon="info" class="size-4"></i>The photo was slightly blurry — the answer is still reliable, but a sharper photo is better next time.</p>
+                    </div>
+                  </section>
+                </template>
+
+                <!-- Retry / blurry -->
+                <template x-if="state !== 'accepted'">
+                  <section class="card overflow-hidden animate-pop-in">
+                    <div class="bg-linear-to-br from-amber-50 via-white to-white p-6">
+                      <div class="flex gap-4">
+                        <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-600"><i x-icon="state === 'blurry' ? 'focus' : 'circle-alert'" class="size-7"></i></span>
+                        <div>
+                          <p class="text-xs font-semibold tracking-wider text-amber-700 uppercase">Couldn't confirm a category</p>
+                          <h2 class="mt-1 text-2xl font-bold" x-text="reason.title"></h2>
+                          <p class="mt-2 text-sm text-slate-600" x-text="reason.text"></p>
+                        </div>
+                      </div>
+
+                      <!-- Human-in-the-loop: let the user pick -->
+                      <template x-if="state === 'retry' && models.length">
+                        <div class="mt-6 rounded-2xl bg-white p-4 ring-1 ring-forest-800/5">
+                          <p class="text-sm font-semibold text-forest-800">Do you know which one it is?</p>
+                          <p class="text-xs text-slate-500">Your answer helps improve the AI. It is reviewed before being used.</p>
+                          <div class="mt-3 flex flex-wrap gap-2">
+                            <template x-for="g in guesses" :key="g">
+                              <button type="button" @click="confirm(g)" class="badge cursor-pointer px-3 py-2 text-sm transition hover:-translate-y-0.5" :class="chosen === g ? 'bg-brand-600 text-white ring-0' : classes[g].tone.chip">
+                                <i x-icon="classes[g].icon" class="size-4"></i><span x-text="label(g)"></span>
+                              </button>
+                            </template>
+                            <select class="field w-auto py-2 text-sm" @change="$event.target.value && confirm($event.target.value)" aria-label="Something else">
+                              <option value="">Something else…</option>
+                              <template x-for="o in otherClasses" :key="o"><option :value="o" x-text="label(o)" :selected="chosen === o"></option></template>
+                            </select>
+                          </div>
+                          <p x-show="chosen" x-cloak class="mt-3 flex items-center gap-2 text-xs text-brand-700"><i x-icon="circle-check" class="size-4"></i>Saved as <b x-text="label(chosen)"></b> — showing its guidance below. No eco points until it's verified.</p>
+                        </div>
+                      </template>
+
+                      <div class="mt-6 flex flex-wrap gap-3">
+                        <a href="/app/scan.html" class="btn btn-primary"><i x-icon="camera" class="size-4"></i>Retry with a clearer photo</a>
+                        <a href="/#categories" class="btn btn-outline"><i x-icon="book-open" class="size-4"></i>General guidance</a>
+                      </div>
+                    </div>
+                  </section>
+                </template>
+
+                <!-- Disposal guidance -->
+                <template x-if="info">
+                  <section class="card p-6 animate-pop-in" style="animation-delay: 120ms">
+                    <div class="flex items-center justify-between gap-3">
+                      <h3 class="flex items-center gap-2 text-lg font-semibold"><i x-icon="recycle" class="size-5 text-brand-600"></i>How to dispose of <span x-text="info.label.toLowerCase()"></span></h3>
+                      <span x-show="state !== 'accepted'" class="badge badge-amber">Your choice</span>
+                    </div>
+                    <ol class="mt-5 space-y-3">
+                      <template x-for="(s, i) in info.steps" :key="i">
+                        <li class="flex gap-3 animate-pop-in" :style="`animation-delay: ${200 + i * 90}ms`">
+                          <span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white" x-text="i + 1"></span>
+                          <span class="pt-0.5 text-sm text-slate-700" x-text="s"></span>
+                        </li>
+                      </template>
+                    </ol>
+                    <p class="mt-5 flex gap-2 rounded-xl p-3 text-sm" :class="info.hazardous ? 'bg-red-50 text-red-700' : 'bg-mint text-slate-600'">
+                      <i x-icon="info.hazardous ? 'triangle-alert' : 'lightbulb'" class="size-4 shrink-0 translate-y-0.5"></i><span x-text="info.note"></span>
+                    </p>
+                  </section>
+                </template>
+
+                <!-- Model comparison -->
+                <template x-if="models.length">
+                  <section class="card p-6 animate-pop-in" style="animation-delay: 200ms">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                      <h3 class="flex items-center gap-2 text-lg font-semibold"><i x-icon="brain" class="size-5 text-brand-600"></i>Model comparison</h3>
+                      <span class="badge" :class="r.models_agree ? 'badge-green' : 'badge-amber'">
+                        <i x-icon="r.models_agree ? 'check' : 'x'" class="size-3.5"></i><span x-text="r.models_agree ? 'Agree' : 'Disagree'"></span>
+                      </span>
+                    </div>
+                    <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                      <template x-for="m in models" :key="m.key">
+                        <div class="rounded-2xl bg-mint/70 p-4 ring-1 ring-forest-800/5">
+                          <div class="flex items-center justify-between">
+                            <div>
+                              <p class="font-display font-semibold text-forest-800" x-text="m.name"></p>
+                              <p class="text-xs text-slate-500" x-text="m.desc"></p>
+                            </div>
+                            <i x-icon="m.key === 'mobilenetv2' ? 'cpu' : 'layers'" class="size-5 text-forest-700"></i>
+                          </div>
+                          <div class="mt-4 flex items-center justify-between text-sm">
+                            <span class="badge" :class="classes[m.label]?.tone.chip"><i x-icon="classes[m.label]?.icon" class="size-3.5"></i><span x-text="label(m.label)"></span></span>
+                            <span class="font-display text-lg font-bold text-forest-800" x-text="pct(m.confidence)"></span>
+                          </div>
+                          <div class="mt-2 h-2 rounded-full bg-white">
+                            <div class="h-full rounded-full transition-all duration-1000 ease-out" :class="toneBar(m.label)" :style="`width: ${barWidth(m.confidence)}`"></div>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                    <div x-show="ensemble" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-brand-600/25 px-4 py-3 text-sm">
+                      <span class="flex items-center gap-2 text-slate-600"><i x-icon="sparkles" class="size-4 text-brand-600"></i>Both combined (ensemble)</span>
+                      <span><b class="text-forest-800" x-text="label(ensemble?.label)"></b> · <span x-text="pct(ensemble?.confidence)"></span></span>
+                    </div>
+
+                    <button type="button" class="mt-4 flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:underline" @click="showDetails = !showDetails">
+                      <i x-icon="chevron-right" class="size-3.5 transition" :class="showDetails && 'rotate-90'"></i>Technical details
+                    </button>
+                    <div x-show="showDetails" x-collapse x-cloak>
+                      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                        <template x-for="m in models" :key="'p-' + m.key">
+                          <div>
+                            <p class="mb-2 text-xs font-semibold text-slate-500" x-text="m.name + ' — all classes'"></p>
+                            <ul class="space-y-1.5">
+                              <template x-for="row in probRows(m)" :key="row.key">
+                                <li class="grid grid-cols-[7.5rem_1fr_3.2rem] items-center gap-2 text-xs">
+                                  <span class="truncate text-slate-600" x-text="row.label"></span>
+                                  <span class="h-1.5 rounded-full bg-slate-100"><span class="block h-full rounded-full" :class="toneBar(row.key)" :style="`width: ${barWidth(row.value)}`"></span></span>
+                                  <span class="text-right tabular-nums text-slate-500" x-text="pct(row.value)"></span>
+                                </li>
+                              </template>
+                            </ul>
+                          </div>
+                        </template>
+                      </div>
+                      <dl class="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+                        <div class="rounded-xl bg-slate-50 p-3"><dt class="text-slate-500">Threshold</dt><dd class="font-semibold text-forest-800" x-text="r.threshold ?? '—'"></dd></div>
+                        <div class="rounded-xl bg-slate-50 p-3"><dt class="text-slate-500">Inference</dt><dd class="font-semibold text-forest-800" x-text="r.inference_ms ? r.inference_ms + ' ms' : '—'"></dd></div>
+                        <div class="rounded-xl bg-slate-50 p-3"><dt class="text-slate-500">Sharpness</dt><dd class="font-semibold text-forest-800" x-text="r.image_quality?.blur_score ?? '—'"></dd></div>
+                        <div class="rounded-xl bg-slate-50 p-3"><dt class="text-slate-500">Source</dt><dd class="font-semibold text-forest-800" x-text="r.demo ? 'Demo mode' : 'FastAPI'"></dd></div>
+                      </dl>
+                    </div>
+                  </section>
+                </template>
+              </div>
+
+              <!-- ═════════ Side column ═════════ -->
+              <aside class="space-y-6">
+                <section class="card overflow-hidden animate-pop-in">
+                  <div class="relative bg-forest-950">
+                    <img :src="scan.image" alt="Scanned item" class="mx-auto max-h-80 w-full object-contain" />
+                    <div class="lens-frame pointer-events-none absolute inset-3">
+                      <span class="corner tl !border-white/80"></span><span class="corner tr !border-white/80"></span><span class="corner bl !border-white/80"></span><span class="corner br !border-white/80"></span>
+                    </div>
+                    <span x-show="r.demo" class="badge badge-amber absolute top-3 left-3">Demo answer</span>
+                  </div>
+                  <div class="p-4 text-sm">
+                    <p class="truncate font-semibold text-forest-800" x-text="scan.fileName"></p>
+                    <p class="text-xs text-slate-500" x-text="timeText"></p>
+                  </div>
+                </section>
+
+                <section class="card p-5 animate-pop-in" style="animation-delay: 150ms">
+                  <template x-if="scan.points > 0">
+                    <div class="flex items-center gap-4">
+                      <span class="grid size-14 shrink-0 animate-pulse-ring place-items-center rounded-2xl bg-brand-600 text-white"><i x-icon="leaf" class="size-7"></i></span>
+                      <div>
+                        <p class="font-display text-2xl font-bold text-brand-700">+<span x-text="scan.points"></span> Eco Points</p>
+                        <p class="text-xs text-slate-500">Added for this accepted scan. Total: <b class="text-forest-800" x-text="$store.eco.total"></b></p>
+                      </div>
+                    </div>
+                  </template>
+                  <template x-if="!(scan.points > 0)">
+                    <div class="flex items-center gap-4">
+                      <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-slate-100 text-slate-400"><i x-icon="leaf" class="size-7"></i></span>
+                      <div>
+                        <p class="font-display text-lg font-semibold text-forest-800">No points this time</p>
+                        <p class="text-xs text-slate-500">Points are given only for accepted scans. Try a clearer photo!</p>
+                      </div>
+                    </div>
+                  </template>
+                </section>
+
+                <section class="card p-5 animate-pop-in" style="animation-delay: 220ms">
+                  <h3 class="text-base font-semibold">Next steps</h3>
+                  <div class="mt-4 grid gap-2.5">
+                    <a href="/app/scan.html" class="btn btn-primary justify-start"><i x-icon="scan-line" class="size-4"></i>Scan another item</a>
+                    <a :href="category ? '/#cat-' + category : '/#categories'" class="btn btn-outline justify-start"><i x-icon="book-open" class="size-4"></i>Open recycling guide</a>
+                    <button type="button" class="btn btn-outline justify-start" @click="$store.toasts.push('The AI assistant is coming in the next phase.', 'info')"><i x-icon="message-circle" class="size-4"></i>Ask the assistant</button>
+                  </div>
+                </section>
+              </aside>
+            </div>
+          </template>
+        </div>
+      </main>
+    </div>
+
+    <!-- @include extras.html -->
+  </body>
+</html>
